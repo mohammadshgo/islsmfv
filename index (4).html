@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Islamische Rede Geschichten - Interaktiv</title>
+    
+    <style>
+        /* === 1. CSS STYLES === */
+        
+        /* GENERAL STYLES & MOBILE-FIRST RESET */
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            /* Neue Schriftart für den allgemeinen Text: Inter */
+            font-family: 'Inter', Arial, sans-serif; 
+            overflow: hidden; 
+            /* Hintergrundfarbe auf die Variable setzen, um Konsistenz zu gewährleisten */
+            background-color: var(--dark-bg); 
+        }
+        
+        /* Google Fonts für elegante Überschriften */
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&display=swap');
+
+        /* GOLD-FARBE und WEISS als Hauptfarbe */
+        :root {
+            --gold-color: #e5b357; /* Sattes, helleres Gold */
+            --dark-bg: #111111; /* Dunklerer, wärmerer Hintergrund (fast schwarz) */
+            --modal-bg: #1a1a1a;
+            --text-color: #ffffff; 
+        }
+
+        /* HAUPTSZENE/HINTERGRUND (MOBILE FIXES sind hier implementiert) */
+        #szene-container {
+            /* Das Hintergrundbild aus dem Upload verwenden, falls verfügbar. */
+            /* Wenn das Bild nicht lädt, fällt es auf die Farbe #111111 zurück. */
+            background-image: url('1.jfif'); 
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed; /* WICHTIGER FIX FÜR MOBILE: Hält das Bild fixiert */
+            width: 100vw;
+            height: 100%; 
+            min-height: 100vh; /* WICHTIGER FIX FÜR MOBILE: Stellt sicher, dass die gesamte Viewport-Höhe genutzt wird */
+            position: relative;
+            background-color: var(--dark-bg); /* Fällt auf Farbe zurück */
+        }
+        
+        /* Feedback-Nachrichten (für Radio/Kommentar) */
+        #feedback-message {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(229, 179, 87, 0.95);
+            color: #111;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            z-index: 100;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.5s;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+
+        /* 2. HOTSPOTS */
+        #buch-hotspot, #radio-hotspot, #computer-hotspot {
+            position: absolute;
+            cursor: pointer;
+            border-radius: 10px;
+            transition: box-shadow 0.2s; 
+            
+            /* Deutlich sichtbare Hotspots zur Orientierung */
+            border: 2px dashed rgba(255, 215, 0, 0.6); 
+            background-color: rgba(229, 179, 87, 0.05); 
+            animation: pulse-border 2s infinite alternate; 
+        }
+        
+        /* Animation für die pulsierende Grenze der Hotspots */
+        @keyframes pulse-border {
+            from { border-color: rgba(255, 215, 0, 0.6); box-shadow: 0 0 5px rgba(255, 215, 0, 0.4); }
+            to { border-color: rgba(255, 215, 0, 0.9); box-shadow: 0 0 15px rgba(255, 215, 0, 0.8); }
+        }
+
+        /* Positionierung (Desktop/Default) */
+        #buch-hotspot { top: 30%; left: 55%; width: 15%; height: 50%; }
+        #radio-hotspot { top: 35%; left: 75%; width: 15%; height: 40%; }
+        #computer-hotspot { top: 25%; left: 30%; width: 20%; height: 35%; }
+
+        #radio-hotspot:hover, #buch-hotspot:hover, #computer-hotspot:hover {
+            box-shadow: 0 0 15px var(--gold-color);
+        }
+
+        /* 3. MODAL (Popup für Buch und Kommentare) */
+        .modal {
+            display: none; 
+            position: fixed;
+            z-index: 10; 
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.95); 
+            perspective: 1500px; 
+            pointer-events: none;
+            overflow-y: auto; 
+        }
+        .buch-offen {
+            display: block !important;
+            pointer-events: auto;
+        }
+
+        /* MODAL INHALT (Buch-Simulation) */
+        .modal-inhalt {
+            background-color: var(--modal-bg); 
+            color: var(--text-color); 
+            display: flex; 
+            flex-direction: column; 
+            padding: 0; 
+            border: none; 
+            width: 100%; 
+            height: 100%; 
+            max-width: none; 
+            max-height: none; 
+            position: absolute;
+            top: 0; 
+            left: 0; 
+            
+            transform-style: preserve-3d;
+            transform: rotateY(90deg); 
+            transition: transform 1.5s cubic-bezier(0.68, -0.55, 0.27, 1.55), box-shadow 1.5s; 
+            transform-origin: left center; 
+            border-radius: 0; 
+            overflow: hidden; 
+        }
+
+        /* End-Position: Buch ist offen */
+        .buch-offen .modal-inhalt {
+            transform: rotateY(0deg); 
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.8); 
+        }
+
+
+        /* BUCH-SEITE: Der scrollbare Inhaltsbereich */
+        #buch-seite, .kommentar-inhalt-scroll {
+            flex-grow: 1; 
+            overflow-y: auto; 
+            padding: 40px 5% 20px 5%; 
+            scroll-behavior: smooth;
+            max-width: 800px; 
+            margin: 0 auto;
+        }
+        
+        /* SCHLIESSEN Button (Zentriert oben) */
+        .modal-inhalt .close-button-container {
+            position: sticky; /* Hält den Button oben, auch wenn der Inhalt scrollt */
+            top: 0;
+            z-index: 999; 
+            display: flex;
+            justify-content: center; /* Zentriert den Button */
+            width: 100%;
+            padding: 10px 0;
+            background-color: rgba(26, 26, 26, 0.95); /* Leicht durchscheinender Hintergrund */
+            box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+            flex-shrink: 0; /* Verhindert, dass der Container schrumpft */
+        }
+
+
+        .modal-inhalt button.schliessen-btn {
+            /* Positionierung wird vom .close-button-container übernommen */
+            background-color: var(--gold-color);
+            color: black;
+            border: none;
+            padding: 10px 25px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+            border-radius: 6px;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        .modal-inhalt button.schliessen-btn:hover {
+            background-color: #ffd700; 
+            transform: scale(1.05);
+        }
+
+
+        /* BUCH-LAYOUT STYLES */
+        #buch-seite h1 {
+            color: var(--gold-color);
+            font-family: 'Cinzel', serif; 
+            font-size: clamp(2em, 5vw, 4em); 
+            text-align: center;
+            margin-bottom: 5px;
+            margin-top: 5vh; 
+        }
+        
+        #buch-seite h2 {
+            color: var(--gold-color); 
+            font-family: 'Cinzel', serif; 
+            font-size: clamp(1.6em, 3.5vw, 2.2em); 
+            text-align: left;
+            margin-bottom: 5px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--gold-color); 
+            margin-top: 40px; 
+        }
+        
+        #buch-seite h3 {
+             color: var(--text-color);
+             font-weight: normal;
+             font-size: 1.4em;
+             margin-top: 15px;
+             text-align: center; 
+             font-style: italic;
+        }
+
+        .arabisch {
+            font-family: 'Times New Roman', serif; 
+            font-size: clamp(2.5em, 6vw, 4em); 
+            text-align: center;
+            color: var(--gold-color); 
+            margin: 40px 0;
+        }
+
+        .islamic-divider {
+            text-align: center;
+            margin: 50px 0; 
+            color: var(--gold-color);
+            font-size: 4em; 
+            line-height: 0.5; 
+            font-family: serif; 
+        }
+
+        .book-meta {
+            text-align: center;
+            margin-top: 60px; 
+            color: var(--text-color);
+            font-size: 1.2em;
+            line-height: 1.8;
+        }
+
+        .einleitung-absatz {
+            text-align: justify; 
+            line-height: 2; 
+            color: var(--text-color); 
+            padding: 0 10px; 
+            margin-bottom: 30px;
+            font-size: 1.2em;
+        }
+
+        .anfangsbuchstabe {
+            float: left;
+            font-family: 'Cinzel', serif; 
+            font-size: 4.8em;
+            line-height: 0.8;
+            margin-right: 12px;
+            color: var(--gold-color);
+            font-weight: bold;
+        }
+        
+        /* PAGINATION: Fixed at the bottom of the modal */
+        #pagination {
+            flex-shrink: 0; 
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 5%; 
+            border-top: 1px solid #444;
+            background-color: #111111; 
+            width: 100%;
+            box-sizing: border-box; 
+            z-index: 50;
+        }
+        
+        /* Desktop-Standard-Layout für Paginierung */
+        #pagination-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+
+        #pagination button {
+            background-color: var(--dark-bg);
+            color: var(--gold-color);
+            border: 1px solid var(--gold-color);
+            padding: 10px 20px;
+            cursor: pointer;
+            border-radius: 6px;
+            font-size: 1em;
+            transition: background-color 0.3s, opacity 0.3s;
+            /* Auf Desktops kleiner, auf Mobilgeräten wird es überschrieben */
+            min-width: 150px; 
+        }
+        
+        #pagination button:hover:not(:disabled) {
+            background-color: rgba(229, 179, 87, 0.15);
+        }
+        #pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        /* SEITENZAHL EINGABE CONTAINER */
+        #seitenzahl-display {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            color: #ccc;
+            font-weight: bold;
+            padding: 8px 15px; 
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+        #seitenzahl-display:hover {
+            background-color: rgba(229, 179, 87, 0.1);
+        }
+
+        #seitenzahl-input {
+            width: 50px;
+            text-align: center;
+            padding: 8px;
+            border: 1px solid var(--gold-color);
+            background: #333;
+            color: var(--gold-color);
+            border-radius: 4px;
+            margin-left: 10px;
+            font-weight: bold;
+            display: none; 
+        }
+
+        /* --- RESPONSIVE FIXES FÜR MOBILE GERÄTE (max-width: 640px) --- */
+        @media (max-width: 640px) {
+            
+            /* SCHLIESSEN-BUTTON: Im Container zentriert. */
+            .modal-inhalt .close-button-container {
+                padding: 10px 0; 
+                box-shadow: 0 1px 3px rgba(0,0,0,0.6);
+            }
+            .modal-inhalt button.schliessen-btn {
+                padding: 10px 20px; 
+                font-size: 14px;
+            }
+            
+            /* PAGINIERUNG: Vertikal stapeln für große Touch-Ziele */
+            #pagination {
+                padding: 10px 4%; /* Weniger vertikaler Platz */
+            }
+
+            #pagination-content {
+                flex-direction: column; /* Elemente untereinander stapeln */
+                gap: 15px; /* Abstand zwischen den Elementen */
+            }
+            
+            #pagination button {
+                width: 100%; /* Schaltflächen volle Breite */
+                padding: 15px 10px; /* Große Touch-Targets */
+                font-size: 1.1em;
+                min-width: unset; /* Überschreibe Desktop-Mindestbreite */
+            }
+            
+            /* Seitenzahlanzeige über die Buttons verschieben */
+            #seitenzahl-display {
+                order: -1; 
+                margin-bottom: 5px; 
+                padding: 10px;
+            }
+            
+            #seitenzahl-input {
+                width: 60px; 
+            }
+            
+            /* BUCH-SEITE: Weniger vertikaler Padding auf sehr kleinen Geräten */
+             #buch-seite, .kommentar-inhalt-scroll {
+                padding: 20px 5% 10px 5%; 
+            }
+        }
+        /* --- ENDE RESPONSIVE FIXES --- */
+
+        /* KOMMENTAR-FORMULAR STYLES */
+        .kommentar-inhalt label {
+            display: block;
+            margin-top: 15px;
+            color: var(--text-color);
+            font-weight: bold;
+        }
+
+        .kommentar-inhalt input[type="text"], 
+        .kommentar-inhalt input[type="email"], 
+        .kommentar-inhalt textarea {
+            width: 95%;
+            max-width: 400px; 
+            padding: 10px;
+            margin-top: 5px;
+            border: 1px solid #555;
+            background: #222;
+            color: var(--text-color);
+            border-radius: 4px;
+        }
+
+        .kommentar-inhalt input[type="submit"] {
+            background-color: var(--gold-color);
+            color: black;
+            border: none;
+            padding: 12px 25px;
+            cursor: pointer;
+            font-weight: bold;
+            border-radius: 4px;
+            margin-top: 20px;
+            transition: opacity 0.2s, background-color 0.2s;
+        }
+        .kommentar-inhalt input[type="submit"]:hover {
+            opacity: 0.9;
+            background-color: #ffd700;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- === 2. HTML STRUKTUR === -->
+    <div id="szene-container">
+        
+        <!-- Hotspots sind durch die pulsierende, gestrichelte Linie sichtbar! -->
+        <div id="buch-hotspot" onclick="oeffneBuch()"></div>
+        <div id="radio-hotspot" onclick="toggleRadio()"></div>
+        <div id="computer-hotspot" onclick="oeffneKommentarBereich()"></div>
+
+        <!-- Audio-Elemente (Mehrere für den Song-Wechsel) -->
+        <audio id="radio-musik-player" loop></audio>
+        
+        <!-- Feedback-Nachricht (für Radio/Kommentar) -->
+        <div id="feedback-message"></div>
+    </div>
+
+    <!-- DAS BUCH-POPUP MIT PAGINATION (VOLLBILD) -->
+    <div id="buch-modal" class="modal">
+        <div class="modal-inhalt">
+            
+            <!-- CONTAINER: Schließen-Button zentriert und oben fixiert -->
+            <div class="close-button-container">
+                <button class="schliessen-btn" onclick="schliesseBuch()">SCHLIESSEN</button>
+            </div>
+            
+            <!-- Der Scrollbare Bereich -->
+            <div id="buch-seite">
+                <!-- Seiteninhalt wird hier von JavaScript eingefügt -->
+            </div>
+
+            <!-- Seitennavigation (Bleibt fixiert am Boden des Modals) -->
+            <div id="pagination">
+                <div id="pagination-content">
+                    <button onclick="vorherigeSeite()" id="prev-btn">◀ Vorherige Seite</button>
+                    
+                    <!-- Klickbare Seitenzahl-Anzeige -->
+                    <div id="seitenzahl-display">
+                        <span id="seitenzahl-text">Seite 1 von 11</span>
+                        <input type="number" id="seitenzahl-input" min="1" max="11" placeholder="Nr" onkeypress="handlePageInput(event)">
+                    </div>
+                    
+                    <button onclick="naechsteSeite()" id="next-btn">Nächste Seite ▶</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DER KOMMENTAR-BEREICH (Monitor Popup, VOLLBILD) -->
+    <div id="kommentar-modal" class="modal">
+        <div class="modal-inhalt">
+            
+            <!-- CONTAINER: Schließen-Button zentriert und oben fixiert -->
+            <div class="close-button-container">
+                <button class="schliessen-btn" onclick="schliesseKommentarBereich()">SCHLIESSEN</button>
+            </div>
+            
+            <!-- Scrollbarer Kommentar-Inhalt -->
+            <div class="kommentar-inhalt-scroll">
+                <h2 style="color:var(--gold-color);">📝 Bewertungen & Kommentare</h2>
+                <p style="color:var(--text-color);">**Wichtiger Hinweis zur E-Mail-Funktion:** Diese App läuft in einer sicheren Umgebung, die keine Verbindung zu externen E-Mail-Diensten herstellen kann. Wir können Ihre E-Mail-Adresse für die Darstellung speichern, aber **Sie werden keine Bestätigungs-E-Mail erhalten.**</p>
+                
+                <form onsubmit="handleCommentSubmit(event)">
+                    <label for="name">Ihr Name:</label><br>
+                    <input type="text" id="name" name="name" required><br>
+                    
+                    <label for="email">Ihre E-Mail (optional, wird nicht gesendet):</label><br>
+                    <input type="email" id="email" name="email"><br>
+                    
+                    <label for="kommentar">Ihr Kommentar:</label><br>
+                    <textarea id="kommentar" name="kommentar" rows="4" required></textarea><br><br>
+                    <input type="submit" value="Bewerten & Kommentieren">
+                </form>
+
+                <hr style="border-color:#444; margin-top:25px; max-width: 800px; margin-left: auto; margin-right: auto;">
+
+                <h3 style="color:var(--gold-color); max-width: 800px; margin: 20px auto 10px auto;">Aktuelle Kommentare (Beispiel):</h3>
+                <ul id="kommentar-liste" style="list-style:none; padding:0; max-width: 800px; margin: 0 auto;">
+                    <li style="margin-bottom:15px; color:var(--text-color); padding: 10px; border-bottom: 1px dotted #333;">**Mustafa (m.mu@mail.de):** Tolle Atmosphäre, hat mein Herz berührt!</li>
+                    <li style="margin-bottom:15px; color:var(--text-color); padding: 10px; border-bottom: 1px dotted #333;">**Fatima (fati@example.com):** Wunderschönes Buch, danke!</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- === 3. JAVASCRIPT LOGIK === -->
+    <script>
+        // Elemente abrufen
+        const buchModal = document.getElementById('buch-modal');
+        const kommentarModal = document.getElementById('kommentar-modal');
+        const radioPlayer = document.getElementById('radio-musik-player');
+        const buchSeite = document.getElementById('buch-seite');
+        const seitenzahlDisplay = document.getElementById('seitenzahl-display');
+        const seitenzahlText = document.getElementById('seitenzahl-text');
+        const seitenzahlInput = document.getElementById('seitenzahl-input');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const feedbackMessage = document.getElementById('feedback-message');
+
+
+        // --- RADIO LOGIK ---
+        // Array mit Platzhalter-Musik-URLs für die Simulation des Song-Wechsels
+        const musicTracks = [
+            { name: "Andachtsvolle Melodie", src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" }, // Placeholder 1
+            { name: "Beruhigende Rezitation", src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3" }, // Placeholder 2
+            { name: "Orientalische Klänge", src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3" }  // Placeholder 3
+        ];
+        let currentTrackIndex = -1; // -1: Aus, 0, 1, 2: Index des Songs
+
+        /**
+         * Zeigt eine temporäre Feedback-Nachricht im UI an.
+         */
+        function showFeedback(message) {
+            feedbackMessage.textContent = message;
+            feedbackMessage.style.opacity = 1;
+            feedbackMessage.style.display = 'block';
+            
+            // Setzt das Timeout, um die Nachricht nach 3 Sekunden auszublenden
+            setTimeout(() => {
+                feedbackMessage.style.opacity = 0;
+                // Versteckt das Element komplett nach der Transition
+                setTimeout(() => feedbackMessage.style.display = 'none', 500);
+            }, 3000);
+        }
+
+
+        /**
+         * Schaltet durch die Radio-Zustände (Nächster Song oder Ausschalten).
+         * Logik: AUS -> Song 1 -> Song 2 -> Song 3 -> AUS -> ...
+         */
+        function toggleRadio() {
+            // WICHTIG: Prüfen, ob der Player läuft und der Hotspot geklickt wird (Pause/Play-Funktion)
+            if (currentTrackIndex !== -1 && !radioPlayer.paused && radioPlayer.src) {
+                radioPlayer.pause();
+                showFeedback(`Radio: Pausiert: ${musicTracks[currentTrackIndex].name}`);
+                return;
+            }
+            if (currentTrackIndex !== -1 && radioPlayer.paused && radioPlayer.src) {
+                 // Wenn der Player pausiert war und der Hotspot geklickt wird, spielen wir weiter.
+                radioPlayer.play().then(() => {
+                    showFeedback(`Radio: Spiele weiter: ${musicTracks[currentTrackIndex].name}`);
+                }).catch(e => {
+                    console.error("Wiedergabe-Fehler: ", e);
+                    showFeedback("Konnte Musik nicht spielen (Browser-Einschränkung oder Fehler).");
+                    currentTrackIndex = -1;
+                });
+                return; 
+            }
+
+            if (currentTrackIndex === musicTracks.length - 1) {
+                // Zustand 3: Aktuell letzter Song läuft -> Ausschalten
+                radioPlayer.pause();
+                radioPlayer.src = ""; // Quelle löschen
+                currentTrackIndex = -1;
+                showFeedback("Radio: Ausgeschaltet.");
+            } else if (currentTrackIndex === -1) {
+                // Zustand 1: Radio ist aus -> Ersten Song starten
+                currentTrackIndex = 0;
+                playCurrentTrack();
+            } else {
+                // Zustand 2: Song 1 oder 2 läuft -> Nächsten Song starten
+                currentTrackIndex++;
+                playCurrentTrack();
+            }
+        }
+
+        /**
+         * Spielt den Track am aktuellen Index ab.
+         */
+        function playCurrentTrack() {
+            const track = musicTracks[currentTrackIndex];
+            
+            // Player pausieren, bevor die neue Quelle gesetzt wird
+            radioPlayer.pause();
+            radioPlayer.src = track.src;
+
+            // Media-Element neu laden, um die neue Quelle zu erkennen
+            radioPlayer.load(); 
+
+            // Wiedergabe starten
+            radioPlayer.play().then(() => {
+                showFeedback(`Radio: Spiele Track ${currentTrackIndex + 1}: ${track.name}`);
+            }).catch(error => {
+                // Dies fängt Fehler ab, wenn der Browser Playbacks ohne Nutzerinteraktion blockiert
+                console.error("Fehler beim Abspielen: ", error);
+                showFeedback(`Radio Fehler: Kann ${track.name} nicht spielen. Bitte Hotspot erneut klicken, falls erforderlich.`);
+                // Setzen den Zustand NICHT zurück, damit der Nutzer es erneut versuchen kann.
+            });
+        }
+
+
+        // --- BUCHINHALT (11 SEITEN) ---
+        let currentPage = 1; // Startseite
+        const buchInhalt = [
+            {
+                // SEITE 1: TITELSEITE - Nur Titel, Untertitel, Arabisch, Trennzeichen, Autor/Verlag
+                titel: "ISLAMISCHE REDE GESCHICHTEN", 
+                inhalt: `
+                    <h3 style="color: var(--text-color); text-align:center; font-style:italic; margin-top:15px; font-size:1.4em;">Geschichten, die dein Herz berühren</h3>
+                    <div class="arabisch">بِسْمِ اللهِ الرَّحْمَنِ الرَّحِيمِ</div>
+                    <div class="islamic-divider">✦</div> 
+                    <div class="book-meta">
+                        <p>Autor: Ein Diener Allahs</p>
+                        <p>Herausgeber: Das Licht der Weisheit Verlag</p>
+                    </div>
+                    <div style="height: 20vh;"></div>`
+            },
+            {
+                // SEITE 2: EINLEITUNG
+                titel: "Einleitung: Die Stille des Abends", 
+                inhalt: '<h2 style="color:var(--gold-color);">Einleitung: Die Stille des Abends</h2><p class="einleitung-absatz"><span class="anfangsbuchstabe">A</span>m Ende eines langen Tages, wenn die Laterne warmes Licht auf den Holzschreibtisch wirft und der Duft von Kaffee in der Luft liegt, beginnt die Zeit des Nachdenkens. Dies ist ein Platzhalter für den eigentlichen Buchinhalt. Wenn du deine eigenen Geschichten oder Texte hast, kannst du den Inhalt hier direkt ersetzen. Jede Geschichte in diesem Band wurde sorgfältig ausgewählt, um nicht nur das Auge, sondern auch die Seele zu erreichen. Möge dieses Buch ein Quell der Ruhe sein.</p><p class="einleitung-absatz">Hier ist ein weiterer Absatz mit mehr Inhalt, um sicherzustellen, dass die Seite lang genug ist und der Scroll-Balken erscheint. Die neue CSS-Einstellung macht das Buch-Modal groß und ermöglicht das vertikale Scrollen, damit Sie auch sehr lange Seiten bequem lesen können, ohne dass der Inhalt abgeschnitten wird.</p><p class="einleitung-absatz">Test-Absatz 3: Dieser Absatz dient nur als Füllmaterial. Dies ist ein weiterer Satz, der sicherstellt, dass die Seite lang genug ist und der Scroll-Balken erscheint. Die neue CSS-Einstellung macht das Buch-Modal groß und ermöglicht das vertikale Scrollen, damit Sie auch sehr lange Seiten bequem lesen können, ohne dass der Inhalt abgeschnitten wird.</p><p class="einleitung-absatz">Test-Absatz 4: Dieser Absatz dient nur als Füllmaterial. Dies ist ein weiterer Satz, der sicherstellt, dass die Seite lang genug ist und der Scroll-Balken erscheint. Die neue CSS-Einstellung macht das Buch-Modal groß und ermöglicht das vertikale Scrollen, damit Sie auch sehr lange Seiten bequem lesen können, ohne dass der Inhalt abgeschnitten wird.</p>'
+            },
+            {
+                // SEITE 3: KAPITEL
+                titel: "Die reinste Absicht (Ikhlas)", 
+                inhalt: '<h2 style="color:var(--gold-color);">Die reinste Absicht</h2><p class="einleitung-absatz"><span class="anfangsbuchstabe">E</span>in Hirte fragte einen Weisen: "Was ist der kürzeste Weg zu Allah?" Der Weise antwortete: "Die Aufrichtigkeit (Ikhlas)." Denn wahre Taten zählen nicht durch ihre Größe, sondern durch die Reinheit der Absicht dahinter.</p><p class="einleitung-absatz">Die Reinheit der Absicht ist die Essenz jeder Handlung im Islam und der Schlüssel zur Akzeptanz bei unserem Schöpfer. Eine kleine Tat mit reiner Absicht wiegt mehr als ein großes Werk mit versteckter Motivation.</p><p class="einleitung-absatz">Hier ist ein weiterer Absatz mit mehr Inhalt, um sicherzustellen, dass die Seite lang genug ist und der Scroll-Balken erscheint. Die neue CSS-Einstellung macht das Buch-Modal groß und ermöglicht das vertikale Scrollen, damit Sie auch sehr lange Seiten bequem lesen können, ohne dass der Inhalt abgeschnitten wird.</p><p class="einleitung-absatz">Test-Absatz 3: Dieser Absatz dient nur als Füllmaterial. Dies ist ein weiterer Satz, der sicherstellt, dass die Seite lang genug ist und der Scroll-Balken erscheint. Die neue CSS-Einstellung macht das Buch-Modal groß und ermöglicht das vertikale Scrollen, damit Sie auch sehr lange Seiten bequem lesen können, ohne dass der Inhalt abgeschnitten wird.</p><p class="einleitung-absatz">Test-Absatz 4: Dieser Absatz dient nur als Füllmaterial. Dies ist ein weiterer Satz, der sicherstellt, dass die Seite lang genug ist und der Scroll-Balken erscheint. Die neue CSS-Einstellung macht das Buch-Modal groß und ermöglicht das vertikale Scrollen, damit Sie auch sehr lange Seiten bequem lesen können, ohne dass der Inhalt abgeschnitten wird.</p><p class="einleitung-absatz">Test-Absatz 5: Dieser Absatz dient nur als Füllmaterial. Dies ist ein weiterer Satz, der sicherstellt, dass die Seite lang genug ist und der Scroll-Balken erscheint. Die neue CSS-Einstellung macht das Buch-Modal groß und ermöglicht das vertikale Scrollen, damit Sie auch sehr lange Seiten bequem lesen können, ohne dass der Inhalt abgeschnitten wird.</p>'
+            },
+            {
+                // SEITE 4: KAPITEL
+                titel: "Die Stärke im Warten (Sabr)", 
+                inhalt: '<h2 style="color:var(--gold-color);">Die Stärke im Warten</h2><p class="einleitung-absatz"><span class="anfangsbuchstabe">G</span>eduld (Sabr) bedeutet nicht nur stilles Ertragen, sondern die Beibehaltung der Hoffnung und des guten Benehmens inmitten einer Prüfung. Die Geschichte von Prophet Ayyub (Job) lehrt uns, dass selbst die längste Prüfung mit der größten Belohnung endet, wenn der Glaube unerschütterlich bleibt.</p><p class="einleitung-absatz">Der Glaube an die göttliche Bestimmung ist der Anker der Geduld, der uns in stürmischen Zeiten festhält.</p><p class="einleitung-absatz">Hier ist ein weiterer Absatz mit mehr Inhalt, um sicherzustellen, dass die Seite lang genug ist und der Scroll-Balken erscheint. Die neue CSS-Einstellung macht das Buch-Modal groß und ermöglicht das vertikale Scrollen, damit Sie auch sehr lange Seiten bequem lesen können, ohne dass der Inhalt abgeschnitten wird.</p><p class="einleitung-absatz">Test-Absatz 3: Dieser Absatz dient nur als Füllmaterial. Dies ist ein weiterer Satz, der sicherstellt, dass die Seite lang genug ist und der Scroll-Balken erscheint. Die neue CSS-Einstellung macht das Buch-Modal groß und ermöglicht das vertikale Scrollen, damit Sie auch sehr lange Seiten bequem lesen können, ohne dass der Inhalt abgeschnitten wird.</p><p class="einleitung-absatz">Test-Absatz 4: Dieser Absatz dient nur als Füllmaterial. Dies ist ein weiterer Satz, der sicherstellt, dass die Seite lang genug ist und der Scroll-Balken erscheint. Die neue CSS-Einstellung macht das Buch-Modal groß und ermöglicht das vertikale Scrollen, damit Sie auch sehr lange Seiten bequem lesen können, ohne dass der Inhalt abgeschnitten wird.</p><p class="einleitung-absatz">Test-Absatz 5: Dieser Absatz dient nur als Füllmaterial. Dies ist ein weiterer Satz, der sicherstellt, dass die Seite lang genug ist und der Scroll-Balken erscheint. Die neue CSS-Einstellung macht das Buch-Modal groß und ermöglicht das vertikale Scrollen, damit Sie auch sehr lange Seiten bequem lesen können, ohne dass der Inhalt abgeschnitten wird.</p>'
+            },
+            {
+                // SEITE 5: KAPITEL
+                titel: "Dankbarkeit im Überfluss (Shukr)", 
+                inhalt: '<h2 style="color:var(--gold-color);">Der Segen wird vermehrt</h2><p class="einleitung-absatz"><span class="anfangsbuchstabe">A</span>llah sagt im Quran: "Wenn ihr dankbar seid, werde Ich euch wahrlich noch mehr geben." (Sure Ibrahim, 14:7). Dankbarkeit (Shukr) ist die Anerkennung der Segnungen, sowohl der offensichtlichen als auch der verborgenen. Es verwandelt das Alltägliche in etwas Wunderbares.</p><p class="einleitung-absatz">Üben Sie Dankbarkeit, indem Sie bewusst die kleinen Freuden des Lebens wertschätzen – vom Atem bis zum Sonnenlicht.</p><p class="einleitung-absatz">Hier ist ein weiterer Absatz mit mehr Inhalt, um sicherzustellen, dass die Seite lang genug ist und der Scroll-Balken erscheint. Die neue CSS-Einstellung macht das Buch-Modal groß und ermöglicht das vertikale Scrollen, damit Sie auch sehr lange Seiten bequem lesen können, ohne dass der Inhalt abgeschnitten wird.</p><p class="einleitung-absatz">Test-Absatz 3: Dieser Absatz dient nur als Füllmaterial. Dies ist ein weiterer Satz, der sicherstellt, dass die Seite lang genug ist und der Scroll-Balken erscheint. Die neue CSS-Einstellung macht das Buch-Modal groß und ermöglicht das vertikale Scrollen, damit Sie auch sehr lange Seiten bequem lesen können, ohne dass der Inhalt abgeschnitten wird.</p>'
+            },
+            {
+                // SEITE 6: KAPITEL
+                titel: "Die Vorzüge des Wissens ('Ilm)", 
+                inhalt: '<h2 style="color:var(--gold-color);">Lernen als lebenslange Pflicht</h2><p class="einleitung-absatz"><span class="anfangsbuchstabe">D</span>er Prophet Muhammad (Friede sei mit ihm) sagte: "Die Suche nach Wissen ist für jeden Muslim Pflicht." Wissen schützt uns vor Irrtümern und leitet uns auf dem geraden Weg. Es ist ein Schatz, der beim Teilen wächst und uns im Diesseits und Jenseits nützt.</p><p class="einleitung-absatz">Investitionen in Wissen sind die einzigen, die mit uns in das Grab genommen werden können, während weltliche Reichtümer zurückbleiben.</p><p class="einleitung-absatz">Hier ist ein weiterer Absatz mit mehr Inhalt, um sicherzustellen, dass die Seite lang genug ist und der Scroll-Balken erscheint. Die neue CSS-Einstellung macht das Buch-Modal groß und ermöglicht das vertikale Scrollen, damit Sie auch sehr lange Seiten bequem lesen können, ohne dass der Inhalt abgeschnitten wird.</p>'
+            },
+            {
+                // SEITE 7: KAPITEL
+                titel: "Die Barmherzigkeit im Herzen", 
+                inhalt: '<h2 style="color:var(--gold-color);">Ein Tropfen Wasser für ein Tier</h2><p class="einleitung-absatz"><span class="anfangsbuchstabe">E</span>s wurde überliefert, dass ein Mann Vergebung erlangte, weil er einem durstigen Hund mit seinem Schuh Wasser aus einem Brunnen reichte. Dies unterstreicht die immense Bedeutung der Barmherzigkeit gegenüber allen Geschöpfen Allahs.</p><p class="einleitung-absatz">Sei barmherzig gegenüber denen auf der Erde, damit der auf dem Himmel barmherzig zu dir ist. Die Barmherzigkeit beginnt mit den kleinsten Gesten.</p><p class="einleitung-absatz">Hier ist ein weiterer Absatz mit mehr Inhalt, um sicherzustellen, dass die Seite lang genug ist und der Scroll-Balken erscheint. Die neue CSS-Einstellung macht das Buch-Modal groß und ermöglicht das vertikale Scrollen, damit Sie auch sehr lange Seiten bequem lesen können, ohne dass der Inhalt abgeschnitten wird.</p>'
+            },
+            {
+                // SEITE 8: KAPITEL
+                titel: "Der Einfluss des guten Charakters", 
+                inhalt: '<h2 style="color:var(--gold-color);">Das höchste Gewicht auf der Waage</h2><p class="einleitung-absatz"><span class="anfangsbuchstabe">N</span>ichts wird am Tag der Auferstehung schwerer auf die Waage fallen als guter Charakter (Khuluq). Ein Muslim wird durch seinen Charakter und seine Freundlichkeit zu anderen in die höchsten Ränge des Paradieses erhoben.</p><p class="einleitung-absatz">Ihr Verhalten gegenüber anderen spiegelt Ihren wahren Glauben wider. Seien Sie ein Vorbild an Freundlichkeit und Integrität.</p><p class="einleitung-absatz">Hier ist ein weiterer Absatz mit mehr Inhalt, um sicherzustellen, dass die Seite lang genug ist und der Scroll-Balken erscheint. Die neue CSS-Einstellung macht das Buch-Modal groß und ermöglicht das vertikale Scrollen, damit Sie auch sehr lange Seiten bequem lesen können, ohne dass der Inhalt abgeschnitten wird.</p>'
+            },
+            {
+                // SEITE 9: KAPITEL
+                titel: "Die Kraft der Vergebung", 
+                inhalt: '<h2 style="color:var(--gold-color);">Heilung durch Loslassen</h2><p class="einleitung-absatz"><span class="anfangsbuchstabe">W</span>ahre Stärke liegt oft in der Fähigkeit, zu vergeben. Wenn wir vergeben, befreien wir uns nicht nur von Groll, sondern wir folgen auch dem Beispiel unseres Schöpfers, der der Barmherzigste und Vergebendste ist. Vergebung bringt Frieden ins eigene Herz.</p><p class="einleitung-absatz">Vergebung ist eine Brücke, die nicht nur die Beziehung zum anderen wiederherstellt, sondern vor allem das eigene Herz von Bitterkeit heilt.</p><p class="einleitung-absatz">Hier ist ein weiterer Absatz mit mehr Inhalt, um sicherzustellen, dass die Seite lang genug ist und der Scroll-Balken erscheint. Die neue CSS-Einstellung macht das Buch-Modal groß und ermöglicht das vertikale Scrollen, damit Sie auch sehr lange Seiten bequem lesen können, ohne dass der Inhalt abgeschnitten wird.</p>'
+            },
+            {
+                // SEITE 10: KAPITEL
+                titel: "Das Bittgebet (Dua) als Waffe", 
+                inhalt: '<h2 style="color:var(--gold-color);">Das Gespräch mit dem Allmächtigen</h2><p class="einleitung-absatz"><span class="anfangsbuchstabe">D</span>ua ist die "Waffe des Gläubigen." Es ist der Moment, in dem wir unsere Schwäche eingestehen und uns direkt an Allah wenden. Jedes Dua wird beantwortet – entweder durch Erfüllung, Abwendung eines Unglücks, oder als Belohnung im Jenseits.</p><p class="einleitung-absatz">Bete mit Gewissheit. Allah ist demjenigen, der Ihn anruft, näher als seine Halsschlagader.</p><p class="einleitung-absatz">Hier ist ein weiterer Absatz mit mehr Inhalt, um sicherzustellen, dass die Seite lang genug ist und der Scroll-Balken erscheint. Die neue CSS-Einstellung macht das Buch-Modal groß und ermöglicht das vertikale Scrollen, damit Sie auch sehr lange Seiten bequem lesen können, ohne dass der Inhalt abgeschnitten wird.</p>'
+            },
+            {
+                // SEITE 11: ABSCHLUSS
+                titel: "Abschluss: Ein Licht für den Weg", 
+                inhalt: '<h2 style="color:var(--gold-color);">Das Erwachen der Seele</h2><p class="einleitung-absatz"><span class="anfangsbuchstabe">S</span>ie haben das Ende dieses Bandes erreicht. Das Ende dieser Reise ist der Beginn einer neuen Erkenntnis. Nimm diese Weisheiten und Geschichten mit in deinen Alltag. Mögen sie dir Licht und Führung sein, bis wir uns auf der nächsten Seite wiedersehen.</p><p class="einleitung-absatz">Jeder Tag ist eine neue Chance. Nutze sie weise.</p>'
+            }
+        ];
+        const TOTAL_PAGES = buchInhalt.length;
+
+
+        // --- BUCH FUNKTIONEN (PAGINATION & SIMULATION) ---
+
+        /**
+         * Öffnet das Buch-Modal und rendert die aktuelle Seite.
+         */
+        function oeffneBuch() {
+            buchModal.classList.add('buch-offen');
+            // Stelle sicher, dass beim Öffnen Seite 1 geladen wird (oder die zuletzt gelesene)
+            if (currentPage < 1 || currentPage > TOTAL_PAGES) {
+                currentPage = 1;
+            }
+            renderPage();
+        }
+
+        /**
+         * Schließt das Buch-Modal.
+         */
+        function schliesseBuch() {
+            buchModal.classList.remove('buch-offen');
+        }
+
+        /**
+         * Aktualisiert den Inhalt des Buch-Modals basierend auf der aktuellen Seitenzahl.
+         */
+        function renderPage() {
+            const index = currentPage - 1;
+            const seite = buchInhalt[index];
+            
+            let htmlContent = '';
+
+            if (currentPage === 1) {
+                // SEITE 1: Titelseite - Zeige den Hauptbuchtitel (<h1>) und den speziellen Inhalt
+                htmlContent = `
+                    <div style="text-align:center; padding-top:10px;">
+                        <h1 style="font-size:3em; margin-bottom:5px;">${seite.titel}</h1>
+                    </div>
+                    ${seite.inhalt}
+                `;
+            } else {
+                // SEITEN 2 bis N: Zeige NUR den Inhalt, der bereits mit <h2> (Kapitelüberschrift) beginnt
+                htmlContent = seite.inhalt;
+            }
+
+            // Inhalt rendern
+            buchSeite.innerHTML = htmlContent;
+            
+            // Seitenzahl aktualisieren
+            seitenzahlText.textContent = `Seite ${currentPage} von ${TOTAL_PAGES}`;
+            seitenzahlInput.setAttribute('max', TOTAL_PAGES);
+
+            // Buttons aktivieren/deaktivieren
+            prevBtn.disabled = currentPage === 1;
+            nextBtn.disabled = currentPage === TOTAL_PAGES;
+
+            // Seite nach oben scrollen
+            buchSeite.scrollTop = 0; 
+            
+            // Eingabe nach Wechsel wieder verstecken
+            seitenzahlText.style.display = 'inline';
+            seitenzahlInput.style.display = 'none';
+        }
+
+        /**
+         * Blättert zur nächsten Seite, falls möglich.
+         */
+        function naechsteSeite() {
+            if (currentPage < TOTAL_PAGES) {
+                currentPage++;
+                renderPage();
+            }
+        }
+
+        /**
+         * Blättert zur vorherigen Seite, falls möglich.
+         */
+        function vorherigeSeite() {
+            if (currentPage > 1) {
+                currentPage--;
+                renderPage();
+            }
+        }
+
+        // Event-Listener für das Umschalten der Seitenzahlanzeige (Text <-> Eingabefeld)
+        if (seitenzahlDisplay) {
+            seitenzahlDisplay.addEventListener('click', () => {
+                seitenzahlText.style.display = 'none';
+                seitenzahlInput.style.display = 'inline';
+                // Fokussieren und den aktuellen Wert setzen
+                seitenzahlInput.focus();
+                seitenzahlInput.value = currentPage; 
+            });
+        }
+
+
+        /**
+         * Behandelt die Eingabe einer Seitenzahl per Enter-Taste.
+         */
+        function handlePageInput(event) {
+            if (event.key === 'Enter') {
+                let newPage = parseInt(seitenzahlInput.value, 10);
+                if (newPage >= 1 && newPage <= TOTAL_PAGES) {
+                    currentPage = newPage;
+                    renderPage();
+                } else {
+                    console.error(`Ungültige Seitenzahl. Bitte geben Sie eine Seitenzahl zwischen 1 und ${TOTAL_PAGES} ein.`);
+                    showFeedback(`Ungültige Seitenzahl. Bitte geben Sie eine Seitenzahl zwischen 1 und ${TOTAL_PAGES} ein.`);
+                }
+                // Nach Eingabe wieder zur Anzeige wechseln
+                seitenzahlText.style.display = 'inline';
+                seitenzahlInput.style.display = 'none';
+            }
+        }
+        
+        // --- COMPUTER / KOMMENTAR FUNKTIONEN ---
+
+        /**
+         * Öffnet das Kommentar-Modal.
+         */
+        function oeffneKommentarBereich() {
+            kommentarModal.classList.add('buch-offen');
+        }
+
+        /**
+         * Schließt das Kommentar-Modal.
+         */
+        function schliesseKommentarBereich() {
+            kommentarModal.classList.remove('buch-offen');
+        }
+
+        /**
+         * Verhindert das Absenden des Formulars und simuliert das Hinzufügen eines Kommentars.
+         */
+        function handleCommentSubmit(event) {
+            event.preventDefault(); // Verhindert das Neuladen der Seite
+            
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const kommentarText = document.getElementById('kommentar').value;
+
+            // Simuliere Hinzufügen des Kommentars zur Liste
+            const kommentarListe = document.getElementById('kommentar-liste');
+            const neuerEintrag = document.createElement('li');
+            neuerEintrag.style.marginBottom = '15px';
+            neuerEintrag.style.color = 'var(--text-color)';
+            neuerEintrag.style.padding = '10px';
+            neuerEintrag.style.borderBottom = '1px dotted #333';
+            
+            let nameWithEmail = name;
+            if (email) {
+                 nameWithEmail += ` (${email})`;
+            }
+            
+            neuerEintrag.innerHTML = `**${nameWithEmail}:** ${kommentarText}`;
+            
+            // Füge neuen Kommentar oben ein
+            kommentarListe.prepend(neuerEintrag); 
+
+            // Formular zurücksetzen
+            event.target.reset();
+
+            // Simuliertes Feedback 
+            showFeedback("Danke! Ihr Kommentar wurde erfasst. (Hinweis: E-Mail-Versand ist technisch nicht möglich).");
+        }
+
+        // Beim Laden der Seite sicherstellen, dass die Initialisierungslogik bereit ist
+        window.onload = function() {
+            // Initialisierung
+            // Stellt sicher, dass die Radio-Quelle initial leer ist
+            radioPlayer.src = ""; 
+        }
+    </script>
+</body>
+</html>
